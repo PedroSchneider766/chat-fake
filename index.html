@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>X / Chat em Tempo Real</title>
+    <style>
+        :root {
+            --bg-primary: #000000;
+            --bg-secondary: #16181c;
+            --bg-hover: rgba(255, 255, 255, 0.03);
+            --border-color: #2f3336;
+            --text-primary: #e7e9ea;
+            --text-secondary: #71767b;
+            --accent-blue: #1d9bf0;
+            --accent-blue-hover: #1a8cd8;
+            --accent-pink: #f91880;
+            --accent-green: #00ba7c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            line-height: 1.4;
+        }
+
+        /* Layout de 3 colunas estilo X */
+        .layout {
+            display: flex;
+            width: 100%;
+            max-width: 1200px;
+            justify-content: center;
+        }
+
+        /* Barra Lateral Esquerda */
+        .sidebar-left {
+            width: 260px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .x-logo {
+            width: 50px;
+            height: 50px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .x-logo:hover {
+            background-color: rgba(231, 233, 234, 0.1);
+        }
+
+        .x-logo svg {
+            width: 28px;
+            height: 28px;
+            fill: var(--text-primary);
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 12px 16px;
+            border-radius: 9999px;
+            font-size: 20px;
+            color: var(--text-primary);
+            text-decoration: none;
+            width: fit-content;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(231, 233, 234, 0.1);
+        }
+
+        .nav-item.active {
+            font-weight: 700;
+        }
+
+        .nav-item svg {
+            width: 26px;
+            height: 26px;
+            fill: currentColor;
+        }
+
+        /* Coluna Central (Feed) */
+        .feed-container {
+            width: 100%;
+            max-width: 600px;
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+
+        /* Cabeçalho Fixo com Efeito Blur */
+        .feed-header {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 16px 0;
+            font-size: 15px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            position: relative;
+            transition: background-color 0.2s;
+        }
+
+        .tab:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .tab.active {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .tab.active::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 56px;
+            height: 4px;
+            background-color: var(--accent-blue);
+            border-radius: 9999px;
+        }
+
+        /* Caixa de Composição (Formulário) */
+        .composer {
+            display: flex;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #1d9bf0, #0d4b75);
+            color: #fff;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            text-transform: uppercase;
+            user-select: none;
+        }
+
+        .composer-form {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-nome-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .badge-arroba {
+            color: var(--accent-blue);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        #nome {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 14px;
+            padding: 4px 2px;
+            outline: none;
+            width: 200px;
+            transition: border-color 0.2s;
+        }
+
+        #nome:focus {
+            border-bottom-color: var(--accent-blue);
+        }
+
+        #nome:disabled {
+            border-bottom: none;
+            color: var(--text-secondary);
+            cursor: not-allowed;
+        }
+
+        #mensagem {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 20px;
+            padding: 8px 0;
+            outline: none;
+            width: 100%;
+        }
+
+        #mensagem::placeholder,
+        #nome::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .composer-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .composer-icons {
+            display: flex;
+            gap: 14px;
+            color: var(--accent-blue);
+        }
+
+        .composer-icons svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+            opacity: 0.85;
+            cursor: pointer;
+        }
+
+        .btn-postar {
+            background-color: var(--accent-blue);
+            color: #ffffff;
+            border: none;
+            border-radius: 9999px;
+            padding: 8px 18px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-postar:hover {
+            background-color: var(--accent-blue-hover);
+        }
+
+        /* Lista de Mensagens (Posts) */
+        #mensagens {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .post {
+            display: flex;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-color);
+            transition: background-color 0.2s;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        .post:hover {
+            background-color: var(--bg-hover);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .post-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .post-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 15px;
+            margin-bottom: 4px;
+            flex-wrap: wrap;
+        }
+
+        .post-author {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .verified-icon {
+            width: 18px;
+            height: 18px;
+            fill: var(--accent-blue);
+        }
+
+        .post-handle, .post-time {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .post-text {
+            font-size: 15px;
+            color: var(--text-primary);
+            word-wrap: break-word;
+            white-space: pre-wrap;
+        }
+
+        .post-actions {
+            display: flex;
+            justify-content: space-between;
+            max-width: 425px;
+            margin-top: 12px;
+            color: var(--text-secondary);
+        }
+
+        .action-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: color 0.2s;
+            background: none;
+            border: none;
+            color: inherit;
+        }
+
+        .action-btn svg {
+            width: 18px;
+            height: 18px;
+            fill: currentColor;
+        }
+
+        .action-btn.reply:hover { color: var(--accent-blue); }
+        .action-btn.repost:hover { color: var(--accent-green); }
+        .action-btn.like:hover, .action-btn.like.liked { color: var(--accent-pink); }
+
+        /* Barra Lateral Direita */
+        .sidebar-right {
+            width: 350px;
+            padding: 12px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .search-box {
+            background-color: #202327;
+            border-radius: 9999px;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-secondary);
+        }
+
+        .search-box input {
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 15px;
+            outline: none;
+            width: 100%;
+        }
+
+        .card-trends {
+            background-color: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 16px;
+        }
+
+        .card-trends h2 {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+
+        .trend-item {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(47, 51, 54, 0.5);
+        }
+
+        .trend-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .trend-category {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .trend-title {
+            font-size: 15px;
+            font-weight: 700;
+            margin: 2px 0;
+        }
+
+        .trend-posts {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        /* Responsividade */
+        @media (max-width: 1100px) {
+            .sidebar-right { display: none; }
+        }
+
+        @media (max-width: 760px) {
+            .sidebar-left {
+                width: 72px;
+                align-items: center;
+                padding: 12px 8px;
+            }
+            .nav-item span { display: none; }
+            .nav-item { padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="layout">
+        <!-- Menu Lateral Esquerdo -->
+        <aside class="sidebar-left">
+            <div class="x-logo" title="X">
+                <svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
+            </div>
+            <a class="nav-item active">
+                <svg viewBox="0 0 24 24"><path d="M12 1.696L.622 8.807l1.06 1.696L3 9.679V19.5C3 20.881 4.119 22 5.5 22h13c1.381 0 2.5-1.119 2.5-2.5V9.679l1.318.824 1.06-1.696L12 1.696zM12 16.5c-1.933 0-3.5-1.567-3.5-3.5s1.567-3.5 3.5-3.5 3.5 1.567 3.5 3.5-1.567 3.5-3.5 3.5z"></path></svg>
+                <span>Página Inicial</span>
+            </a>
+            <a class="nav-item">
+                <svg viewBox="0 0 24 24"><path d="M10.25 3.75c-3.59 0-6.5 2.91-6.5 6.5s2.91 6.5 6.5 6.5c1.795 0 3.419-.726 4.596-1.904 1.178-1.177 1.904-2.801 1.904-4.596 0-3.59-2.91-6.5-6.5-6.5zm-8.5 6.5c0-4.694 3.806-8.5 8.5-8.5s8.5 3.806 8.5 8.5c0 1.986-.682 3.815-1.824 5.262l4.781 4.781-1.414 1.414-4.781-4.781c-1.447 1.142-3.276 1.824-5.262 1.824-4.694 0-8.5-3.806-8.5-8.5z"></path></svg>
+                <span>Explorar</span>
+            </a>
+            <a class="nav-item">
+                <svg viewBox="0 0 24 24"><path d="M19.993 9.042C19.48 5.017 16.054 2 11.996 2s-7.49 3.021-7.999 7.051L2.866 18H7.1c.463 2.282 2.481 4 4.9 4s4.437-1.718 4.9-4h4.236l-1.143-8.958zM12 20c-1.306 0-2.417-.835-2.829-2h5.658c-.412 1.165-1.523 2-2.829 2zm-6.866-4l.847-6.698C6.364 6.272 8.941 4 11.996 4s5.627 2.268 6.013 5.295L18.864 16H5.134z"></path></svg>
+                <span>Notificações</span>
+            </a>
+        </aside>
+
+        <!-- Feed Principal -->
+        <main class="feed-container">
+            <header class="feed-header">
+                <div class="tab active">Para você</div>
+                <div class="tab">Seguindo</div>
+            </header>
+
+            <!-- Formulário de Postagem -->
+            <section class="composer">
+                <div class="avatar" id="composer-avatar">?</div>
+                <form class="composer-form">
+                    <div class="input-nome-wrapper">
+                        <span class="badge-arroba">@</span>
+                        <input type="text" id="nome" placeholder="Digite o seu nome" autocomplete="off">
+                    </div>
+                    <input type="text" id="mensagem" placeholder="O que está acontecendo?" autocomplete="off">
+                    <div class="composer-footer">
+                        <div class="composer-icons">
+                            <svg viewBox="0 0 24 24"><path d="M3 5.5C3 4.119 4.119 3 5.5 3h13C19.881 3 21 4.119 21 5.5v13c0 1.381-1.119 2.5-2.5 2.5h-13C4.119 21 3 19.881 3 18.5v-13zM5.5 5c-.276 0-.5.224-.5.5v9.086l3-3 3 3 5-5 3 3V5.5c0-.276-.224-.5-.5-.5h-13zM19 15.414l-3-3-5 5-3-3-3 3V18.5c0 .276.224.5.5.5h13c.276 0 .5-.224.5-.5v-3.086zM9.75 7C8.784 7 8 7.784 8 8.75s.784 1.75 1.75 1.75 1.75-.784 1.75-1.75S10.716 7 9.75 7z"></path></svg>
+                            <svg viewBox="0 0 24 24"><path d="M8 9.5C8 8.119 8.672 7 9.5 7S11 8.119 11 9.5 10.328 12 9.5 12 8 10.881 8 9.5zm6.5 2.5c.828 0 1.5-1.119 1.5-2.5S15.328 7 14.5 7 13 8.119 13 9.5s.672 2.5 1.5 2.5zM12 16c-2.224 0-3.021-2.227-3.051-2.316l-1.897.633c.05.15 1.271 3.684 4.949 3.684s4.898-3.533 4.949-3.684l-1.896-.638c-.033.095-.83 2.322-3.053 2.322zm10.25-4.001c0 5.652-4.598 10.25-10.25 10.25S1.75 17.652 1.75 12 6.348 1.75 12 1.75 22.25 6.348 22.25 12zm-2 0c0-4.549-3.701-8.25-8.25-8.25S3.75 7.451 3.75 12s3.701 8.25 8.25 8.25 8.25-3.701 8.25-8.25z"></path></svg>
+                        </div>
+                        <button type="submit" class="btn-postar">Postar</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Timeline de Mensagens -->
+            <ul id="mensagens"></ul>
+        </main>
+
+        <!-- Barra Lateral Direita -->
+        <aside class="sidebar-right">
+            <div class="search-box">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M10.25 3.75c-3.59 0-6.5 2.91-6.5 6.5s2.91 6.5 6.5 6.5c1.795 0 3.419-.726 4.596-1.904 1.178-1.177 1.904-2.801 1.904-4.596 0-3.59-2.91-6.5-6.5-6.5zm-8.5 6.5c0-4.694 3.806-8.5 8.5-8.5s8.5 3.806 8.5 8.5c0 1.986-.682 3.815-1.824 5.262l4.781 4.781-1.414 1.414-4.781-4.781c-1.447 1.142-3.276 1.824-5.262 1.824-4.694 0-8.5-3.806-8.5-8.5z"></path></svg>
+                <input type="text" placeholder="Buscar no X">
+            </div>
+
+            <div class="card-trends">
+                <h2>O que está acontecendo</h2>
+                <div class="trend-item">
+                    <div class="trend-category">Tecnologia · Assunto do Momento</div>
+                    <div class="trend-title">Socket.IO</div>
+                    <div class="trend-posts">Chat em tempo real ativo</div>
+                </div>
+                <div class="trend-item">
+                    <div class="trend-category">Desenvolvimento Web</div>
+                    <div class="trend-title">Node.js & Express</div>
+                    <div class="trend-posts">12,4 mil posts</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+        const nomeInput = document.getElementById('nome');
+        const mensagemInput = document.getElementById('mensagem');
+        const mensagens = document.getElementById('mensagens');
+        const composerAvatar = document.getElementById('composer-avatar');
+
+        // Atualiza a inicial do avatar enquanto o usuário digita o nome
+        nomeInput.addEventListener('input', () => {
+            const val = nomeInput.value.trim();
+            composerAvatar.textContent = val ? val[0].toUpperCase() : '?';
+        });
+
+        // Gera uma cor consistente com base no nome do usuário
+        function getAvatarColor(nome) {
+            const colors = ['#1d9bf0', '#f91880', '#00ba7c', '#7856ff', '#ff7a00', '#ffd400'];
+            let hash = 0;
+            for (let i = 0; i < nome.length; i++) {
+                hash = nome.charCodeAt(i) + ((hash << 5) - hash);
+            }
+            return colors[Math.abs(hash) % colors.length];
+        }
+
+        // Envio do formulário
+        document.querySelector('form').addEventListener('submit', event => {
+            event.preventDefault();
+            const nome = nomeInput.value;
+            const mensagem = mensagemInput.value;
+
+            if (nome.trim() && mensagem.trim()) {
+                socket.emit('chat message', { nome, mensagem });
+                mensagemInput.value = '';
+                nomeInput.disabled = true;
+            }
+        });
+
+        // Recebimento e renderização do post no estilo X
+        socket.on('chat message', dados => {
+            const li = document.createElement('li');
+            li.className = 'post';
+
+            const inicial = dados.nome.trim()[0].toUpperCase();
+            const handle = '@' + dados.nome.trim().toLowerCase().replace(/\s+/g, '');
+            const hora = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const avatarBg = getAvatarColor(dados.nome);
+
+            // Estrutura visual do post
+            li.innerHTML = `
+                <div class="avatar" style="background: ${avatarBg};">${inicial}</div>
+                <div class="post-content">
+                    <div class="post-header">
+                        <span class="post-author"></span>
+                        <svg class="verified-icon" viewBox="0 0 24 24"><path d="M22.25 12c0-1.43-.88-2.67-2.19-3.34.46-1.39.2-2.9-.81-3.91s-2.52-1.27-3.91-.81c-.66-1.31-1.91-2.19-3.34-2.19s-2.67.88-3.33 2.19c-1.4-.46-2.91-.2-3.92.81s-1.26 2.52-.8 3.91c-1.31.67-2.2 1.91-2.2 3.34s.89 2.67 2.2 3.34c-.46 1.39-.21 2.9.8 3.91s2.52 1.26 3.91.81c.67 1.31 1.91 2.19 3.34 2.19s2.68-.88 3.34-2.19c1.39.45 2.9.2 3.91-.81s1.27-2.52.81-3.91c1.31-.67 2.19-1.91 2.19-3.34zm-11.71 4.2L6.8 12.46l1.41-1.42 2.26 2.26 4.8-5.23 1.47 1.36-6.2 6.77z"></path></svg>
+                        <span class="post-handle"></span>
+                        <span class="post-time">· ${hora}</span>
+                    </div>
+                    <div class="post-text"></div>
+                    <div class="post-actions">
+                        <button type="button" class="action-btn reply" title="Responder">
+                            <svg viewBox="0 0 24 24"><path d="M1.751 10c0-4.42 3.584-8 8.005-8h4.366c4.49 0 8.129 3.64 8.129 8.13 0 2.96-1.607 5.68-4.196 7.11l-8.054 4.46v-3.69h-.067c-4.49.1-8.183-3.51-8.183-8.01zm8.005-6c-3.317 0-6.005 2.69-6.005 6 0 3.37 2.77 6.08 6.138 6.01l.351-.01h1.761v2.3l5.087-2.81c1.951-1.08 3.163-3.13 3.163-5.36 0-3.39-2.744-6.13-6.129-6.13H9.756z"></path></svg>
+                        </button>
+                        <button type="button" class="action-btn repost" title="Repostar">
+                            <svg viewBox="0 0 24 24"><path d="M4.5 3.88l4.432 4.14-1.364 1.46L5.5 7.55V16c0 1.1.896 2 2 2H13v2H7.5c-2.209 0-4-1.79-4-4V7.55L1.432 9.48.068 8.02 4.5 3.88zM16.5 6H11V4h5.5c2.209 0 4 1.79 4 4v8.45l2.068-1.93 1.364 1.46-4.432 4.14-4.432-4.14 1.364-1.46 2.068 1.93V8c0-1.1-.896-2-2-2z"></path></svg>
+                        </button>
+                        <button type="button" class="action-btn like" title="Curtir" onclick="this.classList.toggle('liked')">
+                            <svg viewBox="0 0 24 24"><path d="M16.697 5.5c-1.222-.06-2.679.51-3.89 2.16l-.805 1.09-.806-1.09C9.984 6.01 8.526 5.44 7.304 5.5c-1.243.07-2.349.78-2.91 1.91-.552 1.12-.633 2.78.479 4.82 1.074 1.97 3.257 4.27 7.129 6.61 3.87-2.34 6.052-4.64 7.126-6.61 1.111-2.04 1.03-3.7.477-4.82-.561-1.13-1.666-1.84-2.908-1.91zm4.187 7.69c-1.351 2.48-4.001 5.12-8.379 7.67l-.503.3-.504-.3c-4.379-2.55-7.029-5.19-8.382-7.67-1.36-2.5-1.41-4.86-.514-6.67.887-1.79 2.647-2.91 4.601-3.01 1.651-.09 3.368.56 4.798 2.01 1.429-1.45 3.146-2.1 4.796-2.01 1.954.1 3.714 1.22 4.601 3.01.896 1.81.846 4.17-.514 6.67z"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            // Preenche texto usando textContent para evitar XSS (injeção de HTML)
+            li.querySelector('.post-author').textContent = dados.nome;
+            li.querySelector('.post-handle').textContent = handle;
+            li.querySelector('.post-text').textContent = dados.mensagem;
+
+            // Insere os novos posts no topo do feed (como na timeline do X)
+            mensagens.prepend(li);
+        });
+    </script>
+</body>
+</html>
